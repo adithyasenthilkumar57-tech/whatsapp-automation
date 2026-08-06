@@ -193,17 +193,40 @@ export default function TemplateEditorPage() {
         </Card>
 
         {/* Live Preview & Variable Tester */}
-        <div className="space-y-6">
-          <Card title="Live WhatsApp Chat Preview">
-            <div className="p-4 bg-[#efeae2] dark:bg-dark-900 rounded-2xl border border-gray-200 dark:border-dark-700 shadow-inner">
-              <div className="max-w-xs bg-white dark:bg-dark-800 rounded-2xl rounded-tl-none p-4 shadow-md space-y-2 border border-gray-100 dark:border-dark-700">
-                <p className="text-xs font-semibold text-brand-600 dark:text-brand-400">Nexeon Business</p>
-                <p className="text-sm text-dark-800 dark:text-dark-100 font-sans whitespace-pre-wrap leading-relaxed">
-                  {renderPreview() || <span className="italic text-dark-400">Message template preview will appear here...</span>}
-                </p>
-                <div className="text-right">
-                  <span className="text-[10px] text-dark-400">10:42 AM</span>
+        <div className="space-y-6 flex flex-col h-full">
+          <Card title="Live WhatsApp Chat Preview" className="flex-1 flex flex-col">
+            <div className="p-4 bg-[#efeae2] dark:bg-[#0b141a] rounded-2xl border border-gray-200 dark:border-dark-700 shadow-inner flex-1 flex flex-col justify-between min-h-[340px] overflow-hidden">
+              <div>
+                {/* WhatsApp Chat Header */}
+                <div className="flex items-center gap-3 pb-3 mb-4 border-b border-gray-300/40 dark:border-dark-700/60">
+                  <div className="w-8 h-8 rounded-full bg-brand-500 flex items-center justify-center text-white font-bold text-xs shadow-sm">
+                    NB
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-dark-900 dark:text-dark-100">Nexeon Business</h4>
+                    <p className="text-[10px] text-brand-600 dark:text-brand-400 font-medium">online</p>
+                  </div>
                 </div>
+
+                {/* Message Bubble */}
+                <div className="w-full max-w-sm bg-white dark:bg-[#202c33] rounded-2xl rounded-tl-none p-3.5 shadow-md space-y-1.5 border border-gray-100 dark:border-dark-700/40 self-start break-words overflow-hidden">
+                  <p className="text-[11px] font-semibold text-brand-600 dark:text-brand-400">Nexeon Business</p>
+                  <p className="text-sm text-dark-800 dark:text-dark-100 font-sans whitespace-pre-wrap break-words leading-relaxed [overflow-wrap:anywhere]">
+                    {renderPreview() || (
+                      <span className="italic text-dark-400">Message template preview will appear here...</span>
+                    )}
+                  </p>
+                  <div className="flex items-center justify-end gap-1 text-[10px] text-dark-400 dark:text-dark-400 pt-0.5">
+                    <span>10:42 AM</span>
+                    <svg className="w-3.5 h-3.5 text-brand-500" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M18.71 7.21a1 1 0 0 0-1.42 0l-7.45 7.46-3.13-3.14a1 1 0 1 0-1.42 1.42l3.84 3.84a1 1 0 0 0 1.42 0l8.16-8.16a1 1 0 0 0 0-1.42z" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 pt-2 text-center text-[10px] text-dark-400 dark:text-dark-500 font-medium">
+                🔒 End-to-end encrypted message preview
               </div>
             </div>
           </Card>

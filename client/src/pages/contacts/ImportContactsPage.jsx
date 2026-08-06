@@ -75,13 +75,39 @@ export default function ImportContactsPage() {
       return;
     }
 
-    const formattedContacts = parsedData.data.map((row) => ({
-      phone: row[columnMapping.phone],
-      name: columnMapping.name ? row[columnMapping.name] : undefined,
-      email: columnMapping.email ? row[columnMapping.email] : undefined,
-      business: columnMapping.business ? row[columnMapping.business] : undefined,
-      city: columnMapping.city ? row[columnMapping.city] : undefined,
-    })).filter((c) => c.phone);
+    const formattedContacts = parsedData.data
+      .map((row) => {
+        const rawPhone = row[columnMapping.phone];
+        const rawName = columnMapping.name ? row[columnMapping.name] : undefined;
+        const rawEmail = columnMapping.email ? row[columnMapping.email] : undefined;
+        const rawBusiness = columnMapping.business ? row[columnMapping.business] : undefined;
+        const rawCity = columnMapping.city ? row[columnMapping.city] : undefined;
+
+        let email = rawEmail ? String(rawEmail).trim() : undefined;
+        if (
+          email &&
+          (email === '-' ||
+            email.toLowerCase().includes('not available') ||
+            email.toLowerCase() === 'n/a' ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        ) {
+          email = undefined;
+        }
+
+        let phone = rawPhone ? String(rawPhone).trim() : undefined;
+        let name = rawName && rawName !== '-' ? String(rawName).trim() : undefined;
+        let business = rawBusiness && rawBusiness !== '-' ? String(rawBusiness).trim() : undefined;
+        let city = rawCity && rawCity !== '-' ? String(rawCity).trim() : undefined;
+
+        return {
+          phone,
+          name,
+          email,
+          business,
+          city,
+        };
+      })
+      .filter((c) => c.phone);
 
     try {
       setImporting(true);
@@ -93,7 +119,12 @@ export default function ImportContactsPage() {
       setStep(4);
       toast.success('Import completed!');
     } catch (err) {
-      toast.error(err.message || 'Import failed');
+      if (err.errors && Array.isArray(err.errors) && err.errors.length > 0) {
+        const msg = err.errors.slice(0, 3).map((e) => `${e.field}: ${e.message}`).join('; ');
+        toast.error(`Validation failed: ${msg}`);
+      } else {
+        toast.error(err.message || 'Import failed');
+      }
     } finally {
       setImporting(false);
     }

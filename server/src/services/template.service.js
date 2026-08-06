@@ -28,6 +28,29 @@ function renderTemplate(body, variables) {
 }
 
 /**
+ * Helper to ensure template variables field is parsed into an array.
+ */
+function formatTemplate(template) {
+  if (!template) return template;
+  let parsedVariables = [];
+  if (template.variables) {
+    if (typeof template.variables === 'string') {
+      try {
+        parsedVariables = JSON.parse(template.variables);
+      } catch (e) {
+        parsedVariables = [];
+      }
+    } else if (Array.isArray(template.variables)) {
+      parsedVariables = template.variables;
+    }
+  }
+  return {
+    ...template,
+    variables: parsedVariables,
+  };
+}
+
+/**
  * List templates for a user.
  */
 async function listTemplates(userId, query = {}) {
@@ -43,10 +66,12 @@ async function listTemplates(userId, query = {}) {
     ];
   }
 
-  return prisma.template.findMany({
+  const templates = await prisma.template.findMany({
     where,
     orderBy: { updatedAt: 'desc' },
   });
+
+  return templates.map(formatTemplate);
 }
 
 /**
@@ -63,7 +88,7 @@ async function getTemplate(userId, templateId) {
     throw err;
   }
 
-  return template;
+  return formatTemplate(template);
 }
 
 /**
@@ -71,15 +96,17 @@ async function getTemplate(userId, templateId) {
  */
 async function createTemplate(userId, data) {
   // Auto-extract variables from body
-  const variables = extractVariables(data.body);
+  const extractedVars = extractVariables(data.body);
 
-  return prisma.template.create({
+  const created = await prisma.template.create({
     data: {
       ...data,
       userId,
-      variables,
+      variables: JSON.stringify(extractedVars),
     },
   });
+
+  return formatTemplate(created);
 }
 
 /**
@@ -95,15 +122,22 @@ async function updateTemplate(userId, templateId, data) {
     throw err;
   }
 
-  // Re-extract variables if body changed
-  if (data.body) {
-    data.variables = extractVariables(data.body);
+  const updateData = { ...data };
+  if (data.body !== undefined) {
+    const extractedVars = extractVariables(data.body);
+    updateData.variables = JSON.stringify(extractedVars);
+  } else if (data.variables !== undefined) {
+    updateData.variables = Array.isArray(data.variables)
+      ? JSON.stringify(data.variables)
+      : data.variables;
   }
 
-  return prisma.template.update({
+  const updated = await prisma.template.update({
     where: { id: templateId },
-    data,
+    data: updateData,
   });
+
+  return formatTemplate(updated);
 }
 
 /**
@@ -128,7 +162,7 @@ async function deleteTemplate(userId, templateId) {
  */
 async function previewTemplate(userId, templateId, variables) {
   const template = await getTemplate(userId, templateId);
-  const rendered = renderTemplate(template.body, variables);
+  const rendered = renderTemplate(template.body, variables || {});
 
   return {
     original: template.body,

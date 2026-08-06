@@ -32,7 +32,7 @@ const importContacts = Joi.object({
       Joi.object({
         phone: Joi.string().required(),
         name: Joi.string().allow(null, ''),
-        email: Joi.string().email().allow(null, ''),
+        email: Joi.string().allow(null, ''),
         business: Joi.string().allow(null, ''),
         city: Joi.string().allow(null, ''),
         customFields: Joi.object().allow(null),

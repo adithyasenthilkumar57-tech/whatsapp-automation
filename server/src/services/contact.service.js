@@ -230,6 +230,27 @@ async function importContacts(userId, { contacts, skipDuplicates }) {
         continue;
       }
 
+      // Sanitize fields
+      let email = contact.email ? String(contact.email).trim() : null;
+      if (
+        email &&
+        (email === '-' ||
+          email.toLowerCase().includes('not available') ||
+          email.toLowerCase() === 'n/a' ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      ) {
+        email = null;
+      }
+
+      let name = contact.name ? String(contact.name).trim() : null;
+      if (name === '-') name = null;
+
+      let business = contact.business ? String(contact.business).trim() : null;
+      if (business === '-') business = null;
+
+      let city = contact.city ? String(contact.city).trim() : null;
+      if (city === '-') city = null;
+
       // Check for existing contact
       const existing = await prisma.contact.findFirst({
         where: { userId, phone: phoneResult.phone },
@@ -243,10 +264,10 @@ async function importContacts(userId, { contacts, skipDuplicates }) {
         await prisma.contact.update({
           where: { id: existing.id },
           data: {
-            name: contact.name || existing.name,
-            email: contact.email || existing.email,
-            business: contact.business || existing.business,
-            city: contact.city || existing.city,
+            name: name || existing.name,
+            email: email || existing.email,
+            business: business || existing.business,
+            city: city || existing.city,
             customFields: contact.customFields || existing.customFields,
           },
         });
@@ -258,10 +279,10 @@ async function importContacts(userId, { contacts, skipDuplicates }) {
         data: {
           userId,
           phone: phoneResult.phone,
-          name: contact.name || null,
-          email: contact.email || null,
-          business: contact.business || null,
-          city: contact.city || null,
+          name,
+          email,
+          business,
+          city,
           customFields: contact.customFields || null,
         },
       });
