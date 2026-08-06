@@ -1,0 +1,19 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install dependencies
+COPY server/package*.json ./
+RUN npm ci
+
+# Copy server code and prisma schema
+COPY server/ ./
+
+# Generate Prisma Client
+RUN npx prisma generate
+
+# Create uploads directory
+RUN mkdir -p uploads
+
+EXPOSE 5000
+CMD ["npm", "start"]
