@@ -231,9 +231,20 @@ async function startCampaign(userId, campaignId) {
  * Process campaign messages (runs in background).
  */
 async function processCampaignMessages(userId, campaignId, campaign, credentials) {
-  const pendingContacts = campaign.campaignContacts;
-  let sentCount = campaign.sentCount;
-  let failedCount = campaign.failedCount;
+  const pendingContacts = await prisma.campaignContact.findMany({
+    where: { campaignId, status: 'PENDING' },
+    include: { contact: true },
+  });
+
+  const fullCampaign = await prisma.campaign.findUnique({
+    where: { id: campaignId },
+    include: { template: true },
+  });
+
+  if (!fullCampaign) return;
+
+  let sentCount = fullCampaign.sentCount || 0;
+  let failedCount = fullCampaign.failedCount || 0;
 
   for (const cc of pendingContacts) {
     // Check if campaign was paused/stopped
@@ -242,15 +253,15 @@ async function processCampaignMessages(userId, campaignId, campaign, credentials
       select: { status: true },
     });
 
-    if (current.status !== 'RUNNING') {
-      logger.info(`Campaign ${campaignId} was ${current.status}. Stopping processing.`);
+    if (!current || current.status !== 'RUNNING') {
+      logger.info(`Campaign ${campaignId} was ${current?.status}. Stopping processing.`);
       return;
     }
 
     const contact = cc.contact;
 
     // Render template with contact data
-    const rendered = templateService.renderTemplate(campaign.template.body, {
+    const rendered = templateService.renderTemplate(fullCampaign.template.body, {
       name: contact.name || '',
       business: contact.business || '',
       city: contact.city || '',
@@ -259,16 +270,13 @@ async function processCampaignMessages(userId, campaignId, campaign, credentials
       ...(contact.customFields || {}),
     });
 
-    // Extract template parameters from rendered body
-    const parameters = rendered ? [rendered] : [];
-
     // Send message via WhatsApp API
     const result = await whatsappService.sendTemplateMessage({
       accessToken: credentials.accessToken,
       phoneNumberId: credentials.phoneNumberId,
       to: contact.phone,
-      templateName: campaign.template.name,
-      parameters,
+      templateName: fullCampaign.template.name,
+      parameters: rendered && rendered !== fullCampaign.template.body ? [rendered] : [],
     });
 
     // Log the message
@@ -279,7 +287,7 @@ async function processCampaignMessages(userId, campaignId, campaign, credentials
         contactId: contact.id,
         waMessageId: result.messageId || null,
         phone: contact.phone,
-        templateName: campaign.template.name,
+        templateName: fullCampaign.template.name,
         templateParams: { rendered },
         status: result.success ? 'SENT' : 'FAILED',
         errorCode: result.errorCode || null,
@@ -306,7 +314,7 @@ async function processCampaignMessages(userId, campaignId, campaign, credentials
       data: { sentCount, failedCount },
     });
 
-    // Throttle to avoid rate limits (configurable delay)
+    // Throttle to avoid rate limits (1 second delay)
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
 

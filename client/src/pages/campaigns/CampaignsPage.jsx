@@ -158,16 +158,24 @@ export default function CampaignsPage() {
                       {camp.template?.name || '-'}
                     </td>
                     <td className="py-3">
-                      <div className="w-36">
+                      <div className="w-44">
                         <div className="flex justify-between text-xs text-dark-400 mb-1">
-                          <span>{camp.sentCount} / {camp.totalContacts}</span>
-                          <span>{camp.totalContacts > 0 ? Math.round((camp.sentCount / camp.totalContacts) * 100) : 0}%</span>
+                          <span>
+                            {camp.sentCount} sent {camp.failedCount > 0 ? <span className="text-rose-500 font-semibold">({camp.failedCount} failed)</span> : ''} / {camp.totalContacts}
+                          </span>
+                          <span>{camp.totalContacts > 0 ? Math.round(((camp.sentCount + (camp.failedCount || 0)) / camp.totalContacts) * 100) : 0}%</span>
                         </div>
-                        <div className="w-full bg-gray-200 dark:bg-dark-700 rounded-full h-1.5 overflow-hidden">
+                        <div className="w-full bg-gray-200 dark:bg-dark-700 rounded-full h-1.5 overflow-hidden flex">
                           <div
-                            className="bg-brand-500 h-1.5 rounded-full transition-all duration-300"
+                            className="bg-brand-500 h-1.5 transition-all duration-300"
                             style={{
                               width: `${camp.totalContacts > 0 ? (camp.sentCount / camp.totalContacts) * 100 : 0}%`,
+                            }}
+                          />
+                          <div
+                            className="bg-rose-500 h-1.5 transition-all duration-300"
+                            style={{
+                              width: `${camp.totalContacts > 0 ? ((camp.failedCount || 0) / camp.totalContacts) * 100 : 0}%`,
                             }}
                           />
                         </div>

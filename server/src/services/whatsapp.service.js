@@ -14,21 +14,24 @@ function getApiUrl(phoneNumberId) {
 /**
  * Send a WhatsApp template message to a single recipient.
  */
-async function sendTemplateMessage({ accessToken, phoneNumberId, to, templateName, parameters }) {
+async function sendTemplateMessage({ accessToken, phoneNumberId, to, templateName, languageCode = 'en_US', parameters }) {
   const url = getApiUrl(phoneNumberId);
+
+  // Clean phone number (strip leading +, spaces, dashes)
+  const cleanTo = String(to).replace(/[^0-9]/g, '');
 
   const body = {
     messaging_product: 'whatsapp',
-    to,
+    to: cleanTo,
     type: 'template',
     template: {
       name: templateName,
-      language: { code: 'en' },
+      language: { code: languageCode || 'en_US' },
     },
   };
 
   // Add template parameters if provided
-  if (parameters && parameters.length > 0) {
+  if (Array.isArray(parameters) && parameters.length > 0 && parameters.some(p => p !== '')) {
     body.template.components = [
       {
         type: 'body',
